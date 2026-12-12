@@ -81,6 +81,19 @@ Do this once per machine before relying on the timers. Each step says what a pas
 The original VM keeps running during steps 5–9. The test VM is a separate copy with its network
 links down. Never bring them up: inside, it's a clone with the same hostname and IP address.
 
+### VM config for doing backups using vmzdump
+Make sure agent is configured on VM:
+```bash
+sudo apt update
+sudo apt install -y qemu-guest-agent
+sudo systemctl enable --now qemu-guest-agent
+```
+And config is setup with agemt emab;ed on HOST (fstrim optional for reclaiming disk space):
+```bash
+qm set <VMID> --agent enabled=1,fstrim_cloned_disks=1
+```
+
+
 ### On a VM using the files module
 
 | # | command | pass looks like |
@@ -231,6 +244,27 @@ is busy or the config is unreadable, also mails an error.
 On a Proxmox host, vzdump also sends its own notification per VM through Proxmox's notification
 system (`mail-to-root`). Configure that under Datacenter → Notifications, or ignore it; this
 report covers every module.
+
+On any machine  you can also configure postfix instead of through webui
+```bash
+apt install postfix
+dpkg-reconfigure postfix
+```
+Manual edit:
+```bash
+nano /etc/postfix/main.cf
+```
+
+Test sending of mail for postfix
+```bash
+printf 'Subject: Proxmox Test\nTo: gregory.bootsma@uhn.ca\n\nTesting Postfix email delivery.\n' | sendmail -v somemail@domain.ca
+```
+Needed if you setup standard pve notifications
+```bash
+pveum user modify root@pam --email gregory.bootsma@uhn.ca
+```
+
+
 
 **When the script can't report itself.** Every generated service has
 `OnFailure=server-backup-failure@%N.service`. That unit emails `notify.email` when a scheduled run
