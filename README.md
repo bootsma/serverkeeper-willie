@@ -560,3 +560,25 @@ expected for an OS-only restore.
 
 **Not yet verified:** VM 101; host config backup and `gpg-test` against a real archive; email;
 disk checks on real thin pools; Restic on a VM; a LUKS comparison against `luks_backup.py`.
+
+### Prometheus metrics
+
+Use `prometheus_textfile.py` to pass selected backup and storage data to
+Node Exporter's textfile collector. Schedule status collection at an interval
+appropriate for your backup destination. A full status check can mount the share
+and inspect backup archives. Use `verify` on your normal verification schedule.
+
+```sh
+set -o pipefail
+server_backup.py --json status | python3 prometheus_textfile.py status /var/lib/node_exporter/textfile_collector
+server_backup.py --json verify | python3 prometheus_textfile.py verify /var/lib/node_exporter/textfile_collector
+```
+
+The textfile directory must exist and be writable by the job. The verifier can
+exit nonzero on warnings or errors while still publishing its result.
+A malformed or missing report leaves the last complete file in place.
+Collection timestamps let Prometheus detect stale data. Verification result values
+are 0 for OK, 1 for warning, and 2 for error. Backup age comes from the most recent
+archive in the status report and uses its reported precision. A missing archive
+in the report can also indicate an unreachable backup destination. Only VM IDs,
+numeric results, and storage-pool names are exported.
